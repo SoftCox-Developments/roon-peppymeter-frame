@@ -53,6 +53,9 @@ DEFAULTS = {
     "scope_ms": "20",            # oscilloscope: milliseconds of sound across the screen
     "gonio_decay": "0.86",       # goniometer: how much of the glow survives each frame (0.3 - 0.98)
     "waterfall_seconds": "12",   # waterfall: seconds of sound across the screen
+    "ridge_lines": "32",         # ridgeline: how many spectra stand in the range
+    "ridge_seconds": "3.2",      # ridgeline: seconds of sound from the front line to the back
+    "ridge_colours": "height",   # ridgeline: height = colours spread over the hills; meter = the GOS dB scale
     "wheel_trail_seconds": "10",  # note wheel: seconds of harmony the trail inside the wheel shows
     "wheel_key_seconds": "4",    # note wheel: seconds of music the key is judged over
     "wheel_rings": "yes",        # note wheel: yes = each note in rings by register (bass inside, treble outside); no = one block

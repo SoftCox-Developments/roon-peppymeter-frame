@@ -7,7 +7,7 @@
 # This program is free software: you can redistribute it and/or modify it under the terms of
 # the GNU General Public License as published by the Free Software Foundation, either
 # version 3 of the License, or (at your option) any later version. See LICENSE.
-"""Five displays drawn from the sound, drawn from the audio itself:
+"""Six displays drawn from the sound, drawn from the audio itself:
 
   hifi/Oscilloscope   the waveform of the left and right channels, as on a scope
   hifi/Goniometer     the stereo image (vectorscope): mono is a vertical line, wide stereo
@@ -18,6 +18,8 @@
                       top, brightness is loudness - notes, tunes and drum hits become shapes
   hifi/Note wheel     the harmony: the 12 notes round the circle of fifths, the chord and key
                       named beside it (vis_notewheel.py)
+  hifi/Ridgeline      the last few seconds of the spectrum as a range of hills, coloured like
+                      the GOS spectrum (vis_ridgeline.py)
 
 They read the audio hub's raw feed (/tmp/rpf_pcm) and share the now-playing strip and the
 paused screen with the other displays. With 'vis strip off' they fill the whole screen.
@@ -39,7 +41,7 @@ import numpy as np
 import pygame
 from pygame.time import Clock
 
-NAMES = ("Oscilloscope", "Goniometer", "GOS", "Waterfall", "Note wheel")
+NAMES = ("Oscilloscope", "Goniometer", "GOS", "Waterfall", "Note wheel", "Ridgeline")
 OLD_NAMES = {"Goniometer + Oscilloscope": "GOS"}       # what GOS was called while 2.2 was in the making
 V = vis_settings.load()
 FPS = max(5, V.getint("display_fps"))
@@ -57,6 +59,11 @@ def font(size, bold=False):
         except Exception:
             pass
     return pygame.font.Font(None, size)
+
+
+def ridgeline(screen, area):
+    import vis_ridgeline
+    return vis_ridgeline.Ridgeline(screen, area, font)
 
 
 def note_wheel(screen, area):
@@ -417,7 +424,7 @@ def main():
         overlay.capture_background(mode)
     audio = Audio()
     display = {"Oscilloscope": Oscilloscope, "Goniometer": Goniometer, "GOS": Combined,
-               "Waterfall": Waterfall, "Note wheel": note_wheel}[name](screen, area)
+               "Waterfall": Waterfall, "Note wheel": note_wheel, "Ridgeline": ridgeline}[name](screen, area)
     print(f"Hi-fi display '{name}': area {tuple(area)}, strip {mode}, {FPS} fps", flush=True)
     pygame.display.update(full)
 
