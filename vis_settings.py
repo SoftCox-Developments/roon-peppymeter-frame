@@ -58,7 +58,7 @@ DEFAULTS = {
     "wheel_rings": "yes",        # note wheel: yes = each note in rings by register (bass inside, treble outside); no = one block
     "wheel_note_floor": "0.3",   # note wheel: notes weaker than this share of the strongest stay dark (0 - 0.8)
     "wheel_smoothing": "0.35",   # note wheel: seconds the lit notes take to follow the music
-    "wheel_chord_smoothing": "0.2",  # note wheel: seconds of music each chord is judged on
+    "wheel_chord_smoothing": "0.5",  # note wheel: seconds of music each chord is judged on
     "wheel_chord_hold": "0.13",  # note wheel: seconds a new chord must hold before it is named
     "wheel_chords": "full",      # note wheel: full = 18 chord types (sus, 6, 9, dim, aug ...); basic = the first five
     "wheel_other_notes": "0.5",  # note wheel: brightness of notes outside the named chord (1 = same as chord notes)

@@ -34,6 +34,8 @@ RATE = 44100
 V = vis_settings.load()
 FPS = max(5, V.getint("display_fps"))
 BLACK = (0, 0, 0)
+UNLIT = 0.07                                            # brightness of a note that isn't sounding (0..1)
+BAND_GAIN = 1.25                                        # the register bands, a little brighter than the glow
 GRID = (38, 48, 44)
 LABEL = (120, 135, 128)
 WHITE = (235, 235, 235)
@@ -110,7 +112,7 @@ def wheel_colour(pc, v):
     """A wheel segment's colour at brightness v (0..1), the hues evened out as they brighten
     (dark segments keep their plain colour, so a pale hue doesn't look lit when it isn't)."""
     s, vmax = EVEN[POS[pc]]
-    f = max(0.0, min(1.0, (v - 0.1) / 0.9))
+    f = max(0.0, min(1.0, (v - UNLIT) / (1.0 - UNLIT)))
     return pc_colour(pc, v * (1 + (vmax - 1) * f), 0.75 + (s - 0.75) * f)
 
 
@@ -310,7 +312,8 @@ class NoteWheel:
             self.cand, self.cand_n = best, 1
         if best and self.cand_n == self.hold and best != self.chord:
             self.chord = best                               # a chord stays named until the next one is sure
-            self.history = (self.history + [best])[-8:]
+            if best not in self.history[-2:]:              # back-and-forth between two chords isn't repeated
+                self.history = (self.history + [best])[-8:]
         self.quiet = self.quiet + 1 if self.loud <= 0.1 else 0
         if self.quiet > FPS:                                # a second of near silence clears the name
             self.chord = None
@@ -371,15 +374,15 @@ class NoteWheel:
         emphasis = self.emphasis
         if self.by_register:
             # each slice: the brightest of the soft register bands passing through it
-            shade = (self.band[:, :, None] * (self.lit * emphasis)[None, :, :]).max(axis=1)
+            shade = np.minimum(1.0, BAND_GAIN * (self.band[:, :, None] * (self.lit * emphasis)[None, :, :]).max(axis=1))
             glow = self.glow_level * self.sounding * self.loud     # every sounding note glows alike
         for i, pc in enumerate(FIFTHS):
             if self.by_register:
                 for j, poly in enumerate(self.slice_arcs[i]):
                     v = max(float(glow[pc]), float(shade[j, pc]))
-                    pygame.draw.polygon(s, wheel_colour(pc, 0.10 + 0.9 * v ** 0.8), poly)
+                    pygame.draw.polygon(s, wheel_colour(pc, UNLIT + (1.0 - UNLIT) * v ** 0.8), poly)
             else:
-                pygame.draw.polygon(s, wheel_colour(pc, 0.10 + 0.9 * float(self.c[pc] * emphasis[pc]) ** 0.8), self.segments[i])
+                pygame.draw.polygon(s, wheel_colour(pc, UNLIT + (1.0 - UNLIT) * float(self.c[pc] * emphasis[pc]) ** 0.8), self.segments[i])
             pygame.draw.polygon(s, pc_colour(pc, 0.35, 0.4), self.segments[i], 1)
             lab = self.labels[i]
             d = self.r_out + 34 * k
