@@ -42,15 +42,31 @@ FIFTHS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]          # pitch classes round t
 POS = {pc: i for i, pc in enumerate(FIFTHS)}
 NAMES = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
 WHEEL_NAMES = ["C", "G", "D", "A", "E", "B", "F♯", "D♭", "A♭", "E♭", "B♭", "F"]
-QUALITIES = [("", (0, 4, 7)), ("m", (0, 3, 7)), ("7", (0, 4, 7, 10)), ("maj7", (0, 4, 7, 11)), ("m7", (0, 3, 7, 10))]
+# chord types: name, notes above the root, and a handicap so that, when two fit about equally
+# well, the simpler chord is named (a plain triad over a 7th, a 7th over a 9th). Leftover
+# overtones look like added notes (a fifth's overtone is the 9th), hence the handicaps.
+BASIC = ("", "m", "7", "maj7", "m7")
+CHORDS = [("", (0, 4, 7), 1.0), ("m", (0, 3, 7), 1.0),
+          ("7", (0, 4, 7, 10), 0.98), ("maj7", (0, 4, 7, 11), 0.98), ("m7", (0, 3, 7, 10), 0.98),
+          ("6", (0, 4, 7, 9), 0.97), ("m6", (0, 3, 7, 9), 0.97),
+          ("sus2", (0, 2, 7), 0.97), ("sus4", (0, 5, 7), 0.97), ("7sus4", (0, 5, 7, 10), 0.96),
+          ("dim", (0, 3, 6), 0.97), ("dim7", (0, 3, 6, 9), 0.96), ("m7\u266d5", (0, 3, 6, 10), 0.96),
+          ("aug", (0, 4, 8), 0.96),
+          ("add9", (0, 2, 4, 7), 0.96), ("9", (0, 2, 4, 7, 10), 0.95), ("maj9", (0, 2, 4, 7, 11), 0.95),
+          ("m9", (0, 2, 3, 7, 10), 0.95)]
+if V.get("wheel_chords").lower() == "basic":                # the five types of the first version
+    CHORDS = [c for c in CHORDS if c[0] in BASIC]
+QUALITIES = [(q, iv) for q, iv, _ in CHORDS]
 TEMPLATES = []
 for _root in range(12):
-    for _q, _iv in QUALITIES:
+    for _q, _iv, _ in CHORDS:
         _t = np.zeros(12)
         for _v in _iv:
             _t[(_root + _v) % 12] = 1.0
         TEMPLATES.append((_root, _q, _t / np.linalg.norm(_t)))
 TPL = np.array([t for _, _, t in TEMPLATES])
+SIMPLER = np.array([h for _root in range(12) for _q, _iv, h in CHORDS])
+TPL_ROOT = np.array([r for r, _, _ in TEMPLATES])
 # Krumhansl-Kessler key profiles: how well each note fits a major / minor key on C
 MAJOR = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
 MINOR = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
@@ -61,6 +77,41 @@ def pc_colour(pc, v=1.0, s=0.75):
     """A colour for a note: neighbours on the circle of fifths get neighbouring hues."""
     r, g, b = colorsys.hsv_to_rgb(POS[pc] / 12.0, s, max(0.0, min(1.0, v)))
     return int(r * 255), int(g * 255), int(b * 255)
+
+
+def _even_hues(target=0.4, strength=0.35):
+    """Per-hue saturation and brightness that bring the hues closer to looking equally bright:
+    the eye sees yellow and green as far brighter than blue and violet at the same value.
+    Bright hues are dimmed a little, dark ones paled a little (strength 0 = no change)."""
+    def lin(c):
+        return ((c + 0.055) / 1.055) ** 2.4 if c > 0.04045 else c / 12.92
+
+    def lum(h, s, v):
+        r, g, b = colorsys.hsv_to_rgb(h, s, v)
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    out = []
+    for i in range(12):
+        h, s, v = i / 12.0, 0.75, 1.0
+        L = lum(h, s, v)
+        want = target * (L / target) ** strength
+        if L > want:
+            v = (want / L) ** (1 / 2.2)
+        else:
+            while s > 0.35 and lum(h, s, 1.0) < want:
+                s -= 0.01
+        out.append((s, v))
+    return out
+
+
+EVEN = _even_hues()
+
+
+def wheel_colour(pc, v):
+    """A wheel segment's colour at brightness v (0..1), the hues evened out as they brighten
+    (dark segments keep their plain colour, so a pale hue doesn't look lit when it isn't)."""
+    s, vmax = EVEN[POS[pc]]
+    f = max(0.0, min(1.0, (v - 0.1) / 0.9))
+    return pc_colour(pc, v * (1 + (vmax - 1) * f), 0.75 + (s - 0.75) * f)
 
 
 def key_of(chroma):
@@ -142,6 +193,10 @@ class NoteWheel:
         self.key_frames = max(1.0, V.getfloat("wheel_key_seconds") * FPS)
         self.match = V.getfloat("wheel_chord_match")
         self.follow = 1 - math.exp(-1.0 / (FPS * max(0.02, V.getfloat("wheel_smoothing"))))
+        self.chord_follow = 1 - math.exp(-1.0 / (FPS * max(0.02, V.getfloat("wheel_chord_smoothing"))))
+        self.hold = max(1, int(round(V.getfloat("wheel_chord_hold") * FPS)))
+        self.others = min(1.0, max(0.0, V.getfloat("wheel_other_notes")))
+        self.glow_level = min(1.0, max(0.0, V.getfloat("wheel_glow")))
         self.floor = min(0.9, max(0.0, V.getfloat("wheel_note_floor")))
         self.log = V.get("wheel_log").lower() in ("yes", "on", "true", "1")
         self.by_register = V.get("wheel_rings").lower() not in ("no", "off", "false", "0")
@@ -162,7 +217,7 @@ class NoteWheel:
             f = make(size)
             w = f.size(widest)[0]
             return f if w <= room else make(max(10, int(size * room / w)))
-        self.f_chord = fitted(bold, int(150 * k), "E\u266dmaj7")
+        self.f_chord = fitted(bold, int(150 * k), "F\u266fm7\u266d5")
         self.f_key = fitted(font, int(64 * k), "\u2014 wandering \u2014")
         self.f_chip = bold(int(40 * k))
         small = font(int(28 * k))
@@ -174,13 +229,15 @@ class NoteWheel:
             inner = [(self.cx + r0 * math.cos(a0 + (a1 - a0) * j / 8), self.cy + r0 * math.sin(a0 + (a1 - a0) * j / 8)) for j in range(8, -1, -1)]
             return outer + inner
         self.segments = [arc(i, self.r_in, self.r_out) for i in range(12)]
-        # registers, bass innermost: each segment is drawn as thin slices, their brightness blended
-        # between the registers' centres, so the light grades smoothly from ring to ring
-        n, slices = Chroma.RINGS, 15
+        # registers, bass innermost: each segment is drawn as thin slices; each register lights a
+        # soft band of the same width round its centre, so bands differ only in brightness
+        n, slices = Chroma.RINGS, 24
         dr = (self.r_out - self.r_in) / slices
         self.slice_arcs = [[arc(i, self.r_in + j * dr, self.r_in + (j + 1) * dr + 0.6) for j in range(slices)] for i in range(12)]
         centres = (np.arange(n) + 0.5) / n
-        self.blend = np.array([np.interp((j + 0.5) / slices, centres, np.eye(n)[r]) for j in range(slices) for r in range(n)]).reshape(slices, n)
+        t = (np.arange(slices) + 0.5) / slices
+        width = 0.45 / n                                    # a band's softness, as a share of the segment's depth
+        self.band = np.exp(-0.5 * ((t[:, None] - centres[None, :]) / width) ** 2)      # slices x registers
         self.chip_cache = {}
 
     def reset(self):
@@ -194,6 +251,9 @@ class NoteWheel:
         self.z = None
         self.chord = None
         self.cand, self.cand_n = None, 0
+        self.judge = np.zeros(12)                       # the notes the chord is judged on (own smoothing)
+        self.sounding = np.zeros(12)                    # 0..1: is the note sounding at all
+        self.emphasis = np.ones(12)                     # 1 for the named chord's notes, less for others
         self.quiet = 0
         self.history = []
         self.key = None
@@ -216,19 +276,31 @@ class NoteWheel:
         self.loud += (loud - self.loud) * 0.3
         shape = raw / (raw.max() + 1e-9) if raw.max() > 0 else raw
         self.shape += (shape - self.shape) * self.follow
+        self.judge += (shape - self.judge) * self.chord_follow
         # only notes near the strongest light up: weaker ones stay dark
         self.c = np.clip((self.shape - self.floor) / (1.0 - self.floor), 0.0, 1.0) ** 1.2 * self.loud
-        if self.by_register:
-            rings = self.chroma.rings
-            top = rings.max()
-            self.cells += ((rings / top if top > 0 else rings) - self.cells) * self.follow
-            self.lit = np.clip((self.cells - self.floor) / (1.0 - self.floor), 0.0, 1.0) ** 1.2 * self.loud
+        rings = self.chroma.rings
+        top = rings.max()
+        self.cells += ((rings / top if top > 0 else rings) - self.cells) * self.follow
+        self.lit = np.clip((self.cells - self.floor) / (1.0 - self.floor), 0.0, 1.0) ** 1.2 * self.loud
+        # a note is sounding when its share (all registers, leaning to fundamentals, as the chord is
+        # judged) clears the floor: then it glows, all alike, and shows a band in its strongest
+        # register; a note that isn't sounding shows neither (leftover overtones stay dark)
+        now = np.clip((self.shape - self.floor) / 0.1, 0.0, 1.0)
+        self.sounding += (now - self.sounding) * self.follow          # fades in and out, no blinking
+        strongest = np.argmax(self.cells, axis=0)
+        cols = np.arange(12)
+        self.lit[strongest, cols] = np.maximum(self.lit[strongest, cols], 0.45 * self.sounding * self.loud)
+        self.lit *= self.sounding[None, :]
         self.slow += (shape * self.loud - self.slow) / self.key_frames
         # the chord, with a little patience so the name doesn't flicker
         best = None
         if self.loud > 0.1:
-            v = self.shape / (np.linalg.norm(self.shape) + 1e-9)
-            scores = TPL @ v
+            v = self.judge / (np.linalg.norm(self.judge) + 1e-9)
+            scores = (TPL @ v) * SIMPLER
+            bass = self.cells[0]
+            if bass.max() > 0.3:                         # a clear bass note: chords on that root are favoured
+                scores = scores * np.where(TPL_ROOT == int(np.argmax(bass)), 1.02, 1.0)
             i = int(np.argmax(scores))
             if scores[i] > self.match:
                 best = (TEMPLATES[i][0], TEMPLATES[i][1])
@@ -236,7 +308,7 @@ class NoteWheel:
             self.cand_n += 1
         else:
             self.cand, self.cand_n = best, 1
-        if best and self.cand_n == 4 and best != self.chord:
+        if best and self.cand_n == self.hold and best != self.chord:
             self.chord = best                               # a chord stays named until the next one is sure
             self.history = (self.history + [best])[-8:]
         self.quiet = self.quiet + 1 if self.loud <= 0.1 else 0
@@ -290,16 +362,24 @@ class NoteWheel:
         s, a, k = self.screen, self.area, self.k
         s.fill(BLACK, a)
         cx, cy = self.cx, self.cy
+        want = np.ones(12)
+        if self.chord and self.others < 1.0:              # notes outside the named chord drawn dimmer
+            want[:] = self.others
+            for v in dict(QUALITIES)[self.chord[1]]:
+                want[(self.chord[0] + v) % 12] = 1.0
+        self.emphasis += (want - self.emphasis) * 0.25    # eases over a few frames when the chord changes
+        emphasis = self.emphasis
         if self.by_register:
-            self.shade = self.blend @ self.lit              # brightness of each slice of each note
+            # each slice: the brightest of the soft register bands passing through it
+            shade = (self.band[:, :, None] * (self.lit * emphasis)[None, :, :]).max(axis=1)
+            glow = self.glow_level * self.sounding * self.loud     # every sounding note glows alike
         for i, pc in enumerate(FIFTHS):
             if self.by_register:
-                glow = 0.4 * float(self.c[pc])             # the whole note glows dimly; its registers brighter
                 for j, poly in enumerate(self.slice_arcs[i]):
-                    v = max(glow, float(self.shade[j, pc]))
-                    pygame.draw.polygon(s, pc_colour(pc, 0.10 + 0.9 * v ** 0.8), poly)
+                    v = max(float(glow[pc]), float(shade[j, pc]))
+                    pygame.draw.polygon(s, wheel_colour(pc, 0.10 + 0.9 * v ** 0.8), poly)
             else:
-                pygame.draw.polygon(s, pc_colour(pc, 0.10 + 0.9 * float(self.c[pc]) ** 0.8), self.segments[i])
+                pygame.draw.polygon(s, wheel_colour(pc, 0.10 + 0.9 * float(self.c[pc] * emphasis[pc]) ** 0.8), self.segments[i])
             pygame.draw.polygon(s, pc_colour(pc, 0.35, 0.4), self.segments[i], 1)
             lab = self.labels[i]
             d = self.r_out + 34 * k
