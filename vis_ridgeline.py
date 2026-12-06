@@ -50,11 +50,13 @@ def zone_colour(frac, f5, f3, f0):
 
 
 class Ridgeline:
-    def __init__(self, screen, area, font):
+    def __init__(self, screen, area, font, lines=None, bands=110):
+        """lines: how many spectra stand in the range (default: the ridge_lines setting);
+        bands: points across each line."""
         self.screen, self.area = screen, area
-        self.lines_n = max(8, V.getint("ridge_lines"))
+        self.lines_n = max(8, lines or V.getint("ridge_lines"))
         self.every = max(1, int(round(V.getfloat("ridge_seconds") * FPS / self.lines_n)))
-        self.bands_n = 110
+        self.bands_n = bands
         self.bands = hub.Bands(self.bands_n, RATE)
         span = self.bands.span
         self.bands.span = span + OVER                   # room above 0 dB for the red zone
@@ -64,7 +66,7 @@ class Ridgeline:
         self.frame = 0
         self.gap = area.h * 0.62 / self.lines_n
         self.amp = area.h * 0.42
-        self.front = area.bottom - 30
+        self.front = area.bottom - max(10, int(area.h * 0.04))
         self.xs_px = np.linspace(area.x + area.w * 0.03, area.right - area.w * 0.03, self.bands_n).tolist()
         # colour steps: the green gradient in 8 steps, then yellow, orange, red; a step is
         # chosen per point and each line drawn as runs of one step (few calls, cheap)

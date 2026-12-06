@@ -193,8 +193,12 @@ class Chroma:
 
 
 class NoteWheel:
-    def __init__(self, screen, area, font):
+    def __init__(self, screen, area, font, column=None):
+        """column: None for the full layout (names beside the wheel, recent chords below them);
+        a width in pixels for the compact layout used in NRS: the wheel at the left of `area`
+        and a narrow column of that width at its right holding the chord over the key."""
         self.screen, self.area = screen, area
+        self.compact = column is not None
         self.chroma = Chroma()
         self.trail_len = max(1, int(V.getfloat("wheel_trail_seconds") * FPS))
         self.key_frames = max(1.0, V.getfloat("wheel_key_seconds") * FPS)
@@ -208,17 +212,30 @@ class NoteWheel:
         self.log = V.get("wheel_log").lower() in ("yes", "on", "true", "1")
         self.by_register = V.get("wheel_rings").lower() not in ("no", "off", "false", "0")
         self.reset()
-        k = area.h / 720.0
+        if self.compact:
+            wh = min(area.h, area.w - column)               # the wheel's square
+            k = wh / 720.0
+            self.cx, self.cy = area.x + wh // 2 + int(10 * k), area.y + area.h // 2
+            x = area.x + wh + int(20 * k)                   # the column of names
+            room = area.right - int(10 * k) - x
+        else:
+            wh = area.h
+            k = wh / 720.0
+            self.cx, self.cy = area.x + int(60 * k) + area.h // 2, area.y + area.h // 2
         self.k = k
-        self.cx, self.cy = area.x + int(60 * k) + area.h // 2, area.y + area.h // 2
-        self.r_out, self.r_in = int(area.h * 0.43), int(area.h * 0.26)
+        shrink = 0.95 if self.compact else 1.0              # NRS: a little in from the screen's edges
+        self.r_out, self.r_in = int(wh * 0.43 * shrink), int(wh * 0.26 * shrink)
+        self.room = room if self.compact else None
+        self.fit_cache = {}
         self.r_trail = self.r_in - int(18 * k)
         self.ang = [math.radians(-90 + 30 * i) for i in range(12)]
         self.font = font
         bold = lambda size: font(size, True)
         self.labels = [bold(int(34 * k)).render(n, True, LABEL) for n in WHEEL_NAMES]
-        x = self.cx + self.r_out + int(170 * k)
-        room = area.right - int(30 * k) - x                 # width beside the wheel for the names
+        if not self.compact:
+            x = self.cx + self.r_out + int(170 * k)
+            room = area.right - int(30 * k) - x             # width beside the wheel for the names
+        self.text_x = x
 
         def fitted(make, size, widest):                     # the largest size up to `size` where `widest` fits
             f = make(size)
@@ -228,8 +245,20 @@ class NoteWheel:
         self.f_key = fitted(font, int(64 * k), "\u2014 wandering \u2014")
         self.f_chip = bold(int(40 * k))
         small = font(int(28 * k))
-        self.captions = [(small.render(t, True, LABEL), y) for t, y in
-                         (("chord", 40), ("key, last few seconds", 290), ("recent chords", 480))]
+        if self.compact:                                    # chord over key, centred on the wheel's height
+            self.chord_pt = int(96 * k)                     # each name drawn as large as fits, up to this
+            self.f_chord = bold(self.chord_pt)
+            self.key_pt = int(44 * k)
+            self.f_key = font(self.key_pt)
+            top = self.cy - int(0.30 * wh)
+            self.chord_y = top + small.get_height() + int(6 * k)
+            key_cap = self.chord_y + self.f_chord.get_height() + int(40 * k)
+            self.key_y = key_cap + small.get_height() + int(4 * k)
+            self.captions = [(small.render("chord", True, LABEL), top), (small.render("key", True, LABEL), key_cap)]
+        else:
+            self.chord_y, self.key_y = area.y + int(70 * k), area.y + int(325 * k)
+            self.captions = [(small.render(t, True, LABEL), area.y + int(y * k)) for t, y in
+                             (("chord", 40), ("key, last few seconds", 290), ("recent chords", 480))]
         def arc(i, r0, r1):                                 # one segment of the wheel between two radii
             a0, a1 = self.ang[i] - math.radians(14), self.ang[i] + math.radians(14)
             outer = [(self.cx + r1 * math.cos(a0 + (a1 - a0) * j / 8), self.cy + r1 * math.sin(a0 + (a1 - a0) * j / 8)) for j in range(9)]
@@ -238,7 +267,7 @@ class NoteWheel:
         self.segments = [arc(i, self.r_in, self.r_out) for i in range(12)]
         # registers, bass innermost: each segment is drawn as thin slices; each register lights a
         # soft band of the same width round its centre, so bands differ only in brightness
-        n, slices = Chroma.RINGS, 24
+        n, slices = Chroma.RINGS, (14 if self.compact else 24)       # fewer slices on the smaller wheel
         dr = (self.r_out - self.r_in) / slices
         self.slice_arcs = [[arc(i, self.r_in + j * dr, self.r_in + (j + 1) * dr + 0.6) for j in range(slices)] for i in range(12)]
         centres = (np.arange(n) + 0.5) / n
@@ -365,8 +394,22 @@ class NoteWheel:
             self.chip_cache[chord] = surf
         return self.chip_cache[chord]
 
-    def draw(self, audio):
+    def fit(self, text, f, bold, colour, pt=None):
+        """Compact layout: `text` in font `f` (of point size pt), or smaller if it would
+        overflow the column."""
+        w = f.size(text)[0]
+        if self.room is None or w <= self.room:
+            return f.render(text, True, colour)
+        size = max(10, int((pt or self.chord_pt) * self.room / w) // 2 * 2)
+        if (size, bold) not in self.fit_cache:
+            self.fit_cache[(size, bold)] = self.font(size, bold)
+        return self.fit_cache[(size, bold)].render(text, True, colour)
+
+    def draw(self, audio, paint=True):
+        """Take in the newest audio, and (when paint) redraw; NRS paints every other frame."""
         self.update(audio)
+        if not paint:
+            return []
         s, a, k = self.screen, self.area, self.k
         s.fill(BLACK, a)
         cx, cy = self.cx, self.cy
@@ -405,17 +448,24 @@ class NoteWheel:
                 pygame.draw.line(s, col, p, q, 1 + int(4 * f * k))
         if pts and pts[-1]:
             pygame.draw.circle(s, WHITE, (int(pts[-1][0]), int(pts[-1][1])), int(9 * k))
-        # chord, key and recent chords
-        x = cx + self.r_out + int(170 * k)
+        # chord, key and (full layout) recent chords
+        x = self.text_x
         for surf, y in self.captions:
-            s.blit(surf, (x + 6 * k, a.y + y * k))
+            s.blit(surf, (x + 6 * k, y))
         if self.chord:
             root, q = self.chord
-            s.blit(self.f_chord.render(NAMES[root] + q, True, pc_colour(root, 1.0, 0.55)), (x, a.y + 70 * k))
+            surf = self.fit(NAMES[root] + q, self.f_chord, True, pc_colour(root, 1.0, 0.55))
+            s.blit(surf, (x, self.chord_y + (self.f_chord.get_height() - surf.get_height()) // 2))
         text = self.key_text()
         if text:
             col = pc_colour(self.key[0], 0.95, 0.45) if text != "wandering" else LABEL
-            s.blit(self.f_key.render(text if text != "wandering" else "— wandering —", True, col), (x, a.y + 325 * k))
+            words = text if text != "wandering" else "\u2014 wandering \u2014"
+            if self.compact:
+                s.blit(self.fit(words, self.f_key, False, col, self.key_pt), (x, self.key_y))
+            else:
+                s.blit(self.f_key.render(words, True, col), (x, self.key_y))
+        if self.compact:
+            return [a]
         chips, room = [], a.right - 20 * k - x           # the newest chords that fit, oldest on the left
         for chord in reversed(self.history):
             surf = self.chip(chord)
