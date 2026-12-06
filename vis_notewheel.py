@@ -166,6 +166,8 @@ class Chroma:
         self.ring = np.clip(self.keys // 12 - 3, 0, self.RINGS - 1)            # MIDI octave - 2: bass, 3, 4, 5, treble
         self.lift = 10 ** (3.0 / 20 * (self.keys - 60) / 12.0)                  # +3 dB an octave, so treble shows
         self.rings = np.zeros((self.RINGS, 12))
+        self.say = np.array([1.0, 1.0, 0.8, 0.5, 0.3])         # each register's say in the chord name
+        self.harmony = np.zeros(12)
 
     def __call__(self, mono):
         p = np.zeros(self.k)
@@ -184,6 +186,9 @@ class Chroma:
         amp = np.sqrt(p) * peak
         self.rings = np.zeros((self.RINGS, 12))
         np.add.at(self.rings, (self.ring, self.pc), amp * self.lift)
+        # for naming the chord: the harmony lives mostly in the bass and middle; a melody up top
+        # (a tremolo, a sung line) counts for less, so its notes don't turn E7 into E7sus4
+        self.harmony = np.bincount(self.pc, weights=amp * self.weight * self.say[self.ring], minlength=12)
         return np.bincount(self.pc, weights=amp * self.weight, minlength=12)
 
 
@@ -278,7 +283,8 @@ class NoteWheel:
         self.loud += (loud - self.loud) * 0.3
         shape = raw / (raw.max() + 1e-9) if raw.max() > 0 else raw
         self.shape += (shape - self.shape) * self.follow
-        self.judge += (shape - self.judge) * self.chord_follow
+        h = self.chroma.harmony
+        self.judge += ((h / h.max() if h.max() > 0 else h) - self.judge) * self.chord_follow
         # only notes near the strongest light up: weaker ones stay dark
         self.c = np.clip((self.shape - self.floor) / (1.0 - self.floor), 0.0, 1.0) ** 1.2 * self.loud
         rings = self.chroma.rings
@@ -323,9 +329,8 @@ class NoteWheel:
         w = self.chord_tones(self.chord) if (self.chord and self.loud > 0.1) else self.c ** 3
         if w.sum() > 0.01:
             z = sum(w[pc] * complex(math.cos(self.ang[POS[pc]]), math.sin(self.ang[POS[pc]])) for pc in range(12)) / w.sum()
-            z *= 1.6
-            if abs(z) > 0.95:
-                z *= 0.95 / abs(z)
+            if abs(z) > 0:                              # spread out, but keep richer chords further in
+                z *= 0.95 * math.tanh(2.0 * abs(z)) / abs(z)
             self.z = z if self.z is None else self.z + (z - self.z) * 0.35
             self.trail.append((self.z, self.chord[0] if self.chord else None))
         else:

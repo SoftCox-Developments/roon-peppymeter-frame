@@ -53,7 +53,7 @@ DEFAULTS = {
     "scope_ms": "20",            # oscilloscope: milliseconds of sound across the screen
     "gonio_decay": "0.86",       # goniometer: how much of the glow survives each frame (0.3 - 0.98)
     "waterfall_seconds": "12",   # waterfall: seconds of sound across the screen
-    "wheel_trail_seconds": "5",  # note wheel: seconds of harmony the trail inside the wheel shows
+    "wheel_trail_seconds": "10",  # note wheel: seconds of harmony the trail inside the wheel shows
     "wheel_key_seconds": "4",    # note wheel: seconds of music the key is judged over
     "wheel_rings": "yes",        # note wheel: yes = each note in rings by register (bass inside, treble outside); no = one block
     "wheel_note_floor": "0.3",   # note wheel: notes weaker than this share of the strongest stay dark (0 - 0.8)
