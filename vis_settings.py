@@ -62,7 +62,7 @@ DEFAULTS = {
     "wheel_chord_hold": "0.13",  # note wheel: seconds a new chord must hold before it is named
     "wheel_chords": "full",      # note wheel: full = 18 chord types (sus, 6, 9, dim, aug ...); basic = the first five
     "wheel_other_notes": "0.5",  # note wheel: brightness of notes outside the named chord (1 = same as chord notes)
-    "wheel_glow": "0.3",         # note wheel: the even glow of every sounding note (0 = none)
+    "wheel_glow": "0.36",         # note wheel: the even glow of every sounding note (0 = none)
     "wheel_chord_match": "0.8",  # note wheel: how closely the notes must fit a chord to name it (0.5 - 0.95)
     "wheel_log": "no",           # note wheel: yes = write each chord and key change to the journal
 }
