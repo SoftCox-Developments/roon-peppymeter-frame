@@ -104,7 +104,8 @@ class Ridgeline:
             base = self.front - d * self.gap
             level = self.lines[i]
             ys = base - level ** 1.25 * self.amp * (1.0 - 0.3 * depth)
-            seen = ys < horizon - 0.5
+            gap = horizon - ys                          # > 0 where this line rises above those in front
+            seen = gap > 0
             np.minimum(horizon, ys, out=horizon)
             if not seen.any():
                 continue
@@ -115,10 +116,18 @@ class Ridgeline:
             key = np.where(show, step, -1)
             cuts = [0] + (np.flatnonzero(np.diff(key)) + 1).tolist() + [len(key)]
             pts = list(zip(xs, ys.tolist()))
+            colours = [(int(c[0] * dim), int(c[1] * dim), int(c[2] * dim)) for c in self.steps]
             for k in range(len(cuts) - 1):
                 if key[cuts[k]] < 0:
                     continue
-                c = self.steps[key[cuts[k]]]
-                pygame.draw.lines(s, (int(c[0] * dim), int(c[1] * dim), int(c[2] * dim)), False,
-                                  pts[cuts[k]:cuts[k + 1] + 1], width)
+                pygame.draw.lines(s, colours[key[cuts[k]]], False, pts[cuts[k]:cuts[k + 1] + 1], width)
+            # segments with one end hidden: draw the visible part, up to where the segment
+            # meets the edge of the lines in front, so a line emerges smoothly, not in chunks
+            for j in np.flatnonzero(seen[:-1] != seen[1:]).tolist():
+                g0, g1 = gap[j], gap[j + 1]
+                t = g0 / (g0 - g1)                          # where the gap closes, 0..1 along the segment
+                x = xs[j] + (xs[j + 1] - xs[j]) * t
+                y = ys[j] + (ys[j + 1] - ys[j]) * t
+                end = pts[j] if g0 > 0 else pts[j + 1]
+                pygame.draw.line(s, colours[step[j]], end, (x, y), width)
         return [a]
