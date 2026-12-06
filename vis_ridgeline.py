@@ -12,7 +12,7 @@
 The newest spectrum is the line at the front; older ones step back and up the screen,
 dimmer and a little lower, each hiding what lies behind it, so sustained notes run back as
 ridges and drum hits as sharp peaks crossing the range. Bass is on the left, treble on the
-right.
+right. A line with no sound in it isn't drawn, so silence leaves a black screen.
 
 The lines are coloured by height with the GOS spectrum's colours: green, then yellow,
 orange and red. With ridge_colours = height (the default) the colours are spread over the
@@ -109,7 +109,11 @@ class Ridgeline:
             np.minimum(horizon, ys, out=horizon)
             if not seen.any():
                 continue
-            dim = 0.35 + 0.65 * (1.0 - depth) ** 1.3
+            # a line with no sound in it isn't drawn (silence is a black screen); a faint one fades
+            presence = min(1.0, max(0.0, (float(level.max()) - 0.03) / 0.09))
+            if presence <= 0.0:
+                continue
+            dim = (0.35 + 0.65 * (1.0 - depth) ** 1.3) * presence
             width = 2 if i < 3 else 1
             step = np.searchsorted(self.edges, (level[:-1] + level[1:]) * 0.5)      # colour per segment
             show = seen[:-1] & seen[1:]                                            # both ends visible
