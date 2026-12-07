@@ -160,25 +160,25 @@ ndl -h                everything else
 ```
 NeedleLight - on screen: Note wheel
 Meters
-     1  McIntosh Hybrid       1080
-     2  Naim                   720
+     1  McIntosh Hybrid       720
+     2  NAD HD                720
      ...
 Meters with spectrum
-    18  Sansui S+M            1080
+     9  Free S+M             1080
      ...
 Spectrum
-    40  Aurora 48              720
+    15  Aurora 48             720
      ...
 Scopes and analysers
-    50  Oscilloscope
+    18  Oscilloscope
      ...
- *  54  Note wheel
+ *  22  Note wheel
      ...
 
-56 shown, 57 hidden - 'ndl all' lists everything.   Help: ndl -h
+24 shown, 89 hidden - 'ndl all' lists everything.   Help: ndl -h
 ```
 
-The number on the right is the design's height. Several meter designs come in more than one size, and the shorter ones leave room for the now-playing strip underneath. Where two items share a name, add the size to choose by name: `ndl "Naim 720"`.
+The number on the right is the design's height. Several meter designs come in more than one size, and the shorter ones leave room for the now-playing strip underneath. Where two items share a name, add the size to choose by name, e.g. `ndl "Naim 720"`.
 
 Each switch restarts the display, so the screen blanks for a second or two.
 
