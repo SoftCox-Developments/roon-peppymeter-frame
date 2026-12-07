@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Roon PeppyMeter Frame - set up PeppyMeter's config.txt (run by install.sh)
+# NeedleLight - set up PeppyMeter's config.txt (run by install.sh)
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Roon PeppyMeter Frame - VISUALISER EXTENSION - spectrum display
+# NeedleLight - spectrum display
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -16,7 +16,7 @@ screen as the meters (both come straight from frame_display.py, which is not cha
 
 The skin is the one named in vis_current.txt (set by the 'vis' command). The strip sits
 under skins that leave room for it; over full-screen skins it is off unless switched on
-with 'vis strip dim|black|clear'.
+with 'ndl strip dim|black|clear'.
 
   --snapshot FILE SECONDS   save the screen to FILE after SECONDS and exit (for testing
                             without a screen: run with SDL_VIDEODRIVER=dummy)
@@ -152,7 +152,7 @@ def main():
         snapshot = (sys.argv[2], float(sys.argv[3]))
 
     if not os.path.isfile(os.path.join(vis_settings.SPECTRUM_DIR, "spectrum.py")):
-        die(f"PeppySpectrum not found in {vis_settings.SPECTRUM_DIR}. Run: bash vis_install.sh")
+        die(f"PeppySpectrum not found in {vis_settings.SPECTRUM_DIR}. Run: bash install.sh")
     folder, name = current_skin()
     if folder == "hifi":
         # Oscilloscope, goniometer, waterfall: that is vis_hifi_display.py's job

@@ -1,4 +1,4 @@
-# Roon PeppyMeter Frame - settings
+# NeedleLight - settings
 #
 # install.sh copies this file to settings.conf, which is the one to edit.
 # After a change, restart the part concerned:
@@ -19,7 +19,7 @@ core_ip =
 core_port = 9330
 
 # The name shown in Roon > Settings > Extensions
-extension_name = Frame Display Bridge
+extension_name = NeedleLight
 
 [audio]
 # ALSA capture device for the meter signal. install.sh fills this in when there is
@@ -37,5 +37,5 @@ width = 1920
 height = 1080
 # Font for the now-playing text
 font = /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
-# Darkness of 'meter strip dim', 0-255. Higher is darker.
+# Darkness of 'ndl strip dim', 0-255. Higher is darker.
 dim_level = 150

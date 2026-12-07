@@ -1,6 +1,6 @@
 # Credits
 
-Roon PeppyMeter Frame is a small layer of glue. The hard parts were done by these people and projects.
+NeedleLight (called Roon PeppyMeter Frame until version 3) is a small layer of glue. The hard parts were done by these people and projects.
 
 ## PeppyMeter
 
@@ -10,13 +10,13 @@ This project uses PeppyMeter unmodified. `install.sh` downloads it from its own 
 
 ## PeppySpectrum
 
-The spectrum analyser behind the `vis` command. [PeppySpectrum](https://github.com/project-owner/PeppySpectrum) is PeppyMeter's sibling, also written in Python by **peppy.player** and released under the GNU General Public License v3 or later.
+The spectrum analyser behind NeedleLight's spectrum displays. [PeppySpectrum](https://github.com/project-owner/PeppySpectrum) is PeppyMeter's sibling, also written in Python by **peppy.player** and released under the GNU General Public License v3 or later.
 
-It is used unmodified too. `vis_install.sh` downloads it from its own repository; `vis_spectrum_display.py` builds on its `Spectrum` class and does the drawing itself, so the now-playing strip can share the screen. The spectrum data is sent in the format of its companion, [peppyalsa](https://github.com/project-owner/peppyalsa).
+It is used unmodified too. `install.sh` downloads it from its own repository; `vis_spectrum_display.py` builds on its `Spectrum` class and does the drawing itself, so the now-playing strip can share the screen. The spectrum data is sent in the format of its companion, [peppyalsa](https://github.com/project-owner/peppyalsa).
 
-The spectrum skins that come with the visualiser extension are this project's own, made by `vis_make_skins.py`.
+The spectrum skins are this project's own, made by `vis_make_skins.py`.
 
-The **meter + spectrum designs** are by **Gelo5**, made for the PeppyMeter screensaver plugin for Volumio (by 2aCD, later foonerd). `vis_install.sh` downloads them from the community template collection that foonerd maintains:
+The **meter + spectrum designs** are by **Gelo5**, made for the PeppyMeter screensaver plugin for Volumio (by 2aCD, later foonerd). `install.sh` downloads them from the community template collection that foonerd maintains:
 
 **https://github.com/foonerd/glass_templates**
 
@@ -41,7 +41,7 @@ Roon is a trademark of Roon Labs LLC. This project is not affiliated with or end
 
 ## HQPlayer
 
-The README photo of the GOS display shows the HQPlayer logo as its format badge, indicating the signal HQPlayer is sending to the DAC. HQPlayer and the HQPlayer logo are trademarks of Signalyst. This project is not affiliated with or endorsed by Signalyst. The logo is not included in this project; the format badge is a picture each user supplies.
+The README photo of GOS shows the HQPlayer logo as its format badge, indicating the signal HQPlayer is sending to the DAC. HQPlayer and the HQPlayer logo are trademarks of Signalyst. This project is not affiliated with or endorsed by Signalyst. The logo is not included in this project; the format badge is a picture each user supplies.
 
 ## Other open-source software
 

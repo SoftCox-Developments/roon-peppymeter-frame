@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Roon PeppyMeter Frame - VISUALISER EXTENSION - audio hub
+# NeedleLight - audio hub
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -9,12 +9,10 @@
 # version 3 of the License, or (at your option) any later version. See LICENSE.
 """Capture line-level audio once and feed every display that wants it.
 
-Replaces audio_bridge.py while the visualiser extension is installed (a systemd drop-in
-points rpf-audio at this file; audio_bridge.py itself is untouched). It is still the only
-program that opens the capture device. Feeds:
+Run by the rpf-audio service; the only program that opens the capture device. Feeds:
 
-  peaks     two little-endian uint16 (left, right peak) to PeppyMeter's pipe - exactly what
-            audio_bridge.py sends, at the same rate, with the same rules (see that file).
+  peaks     two little-endian uint16 (left, right peak) to PeppyMeter's pipe, updates_per_sec
+            times a second (twice PeppyMeter's polling rate; see README, Notes from the field).
   spectrum  frames of N little-endian uint32 values 0..100, one per frequency bar, in the
             format PeppySpectrum expects from peppyalsa. Sent to every FIFO named
             /tmp/rpf_spectrum_<N> that has a reader; nothing is computed when none has.
@@ -63,7 +61,7 @@ def open_writer(path):
 
 
 class PeakFeed:
-    """Peak levels for PeppyMeter - same behaviour as audio_bridge.py."""
+    """Peak levels for PeppyMeter."""
 
     def __init__(self):
         self.fd = None

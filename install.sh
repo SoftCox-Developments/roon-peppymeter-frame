@@ -1,11 +1,13 @@
 #!/bin/bash
-# Roon PeppyMeter Frame - installer
+# NeedleLight - installer
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Run from the project folder as your normal user (not root):   bash install.sh
-# Safe to run again after an update: your settings, skins choices and Roon pairing are kept.
+# Safe to run again after an update: your settings, list, slideshow loops and Roon pairing
+# are kept. Upgrading from version 2 (Roon PeppyMeter Frame) carries over your hidden
+# meters and visualisers and your meter slideshow, and replaces 'meter' and 'vis' with 'ndl'.
 
 set -euo pipefail
 
@@ -14,6 +16,11 @@ RPF_USER="$(id -un)"
 PIPE=/tmp/rpf_peppy_pipe
 PEPPYMETER_REPO=https://github.com/project-owner/PeppyMeter.git
 SKINS_REPO=https://github.com/balbuze/Meter-peppymeter.git
+PEPPYSPECTRUM_REPO=https://github.com/project-owner/PeppySpectrum
+# Meter + spectrum skin packs (zips from the community template collection), space-separated
+HYBRID_PACKS="https://raw.githubusercontent.com/foonerd/glass_templates/main/templates_peppy_spectrum/1920/1080/1920x1080_20g5.zip"
+DSEG_ZIP=https://github.com/keshikan/DSEG/releases/download/v0.46/fonts-DSEG_v046.zip
+NDL=/usr/local/bin/ndl
 
 step() { echo; echo "==> $*"; }
 warn() { echo "    ! $*"; }
@@ -25,13 +32,18 @@ ask()  { # ask "question" default(Y/N) -> 0 for yes
     reply=${reply:-$def}
     [[ "$reply" =~ ^[Yy] ]]
 }
+ours() { [ -f "$1" ] && grep -q "$2" "$1"; }   # a file we installed, recognised by a phrase in it
 
 [ "$(id -u)" -ne 0 ] || die "Run 'bash install.sh' as your normal user, not with sudo. It asks for sudo when needed."
 cd "$RPF_DIR"
-echo "Roon PeppyMeter Frame - installing in $RPF_DIR for user $RPF_USER"
+echo "NeedleLight $(cat VERSION) - installing in $RPF_DIR for user $RPF_USER"
+# The command name: stop rather than overwrite someone else's 'ndl'.
+if [ -e "$NDL" ] && ! ours "$NDL" NeedleLight; then
+    die "$NDL already exists and isn't NeedleLight's. Rename or remove it, then run this again."
+fi
 sudo -v || die "This installer needs sudo."
 
-step "1/10 Checking for other PeppyMeter services"
+step "1/11 Checking for other PeppyMeter services"
 if systemctl list-unit-files peppymeter.service 2>/dev/null | grep -q '^peppymeter.service'; then
     warn "A peppymeter.service already exists. Two copies would fight over the screen and audio."
     if ask "Stop and disable peppymeter.service?" Y; then
@@ -43,13 +55,13 @@ else
     echo "    None found."
 fi
 
-step "2/10 Installing system packages"
+step "2/11 Installing system packages"
 # pygame comes from Debian rather than the Python package site: the Python package site's
 # pygame bundles its own SDL without the direct-to-screen (KMS/DRM) support a headless Pi needs.
 # The EGL/GLES/Mesa libraries let SDL hand frames to the Pi's GPU.
 sudo apt-get update
 sudo apt-get install -y git python3-venv python3-dev build-essential libasound2-dev \
-    alsa-utils fonts-dejavu-core python3-pygame \
+    alsa-utils fonts-dejavu-core python3-pygame bash-completion \
     libegl1 libgles2 libgbm1 libegl-mesa0 libgl1-mesa-dri
 for g in audio video render; do
     if getent group "$g" >/dev/null && ! id -nG "$RPF_USER" | grep -qw "$g"; then
@@ -58,19 +70,15 @@ for g in audio video render; do
     fi
 done
 
-step "3/10 Fetching PeppyMeter and the skins"
-if [ -d PeppyMeter/.git ]; then
-    echo "    PeppyMeter already present"
-else
-    git clone --depth 1 "$PEPPYMETER_REPO" PeppyMeter
-fi
-if [ -d skins/.git ]; then
-    echo "    Skins already present"
-else
-    git clone --depth 1 "$SKINS_REPO" skins
-fi
+step "3/11 Fetching PeppyMeter, the meter skins and PeppySpectrum"
+fetch() { # fetch FOLDER REPO
+    if [ -d "$1/.git" ]; then echo "    $1 already present"; else git clone --depth 1 "$2" "$1"; fi
+}
+fetch PeppyMeter "$PEPPYMETER_REPO"
+fetch skins "$SKINS_REPO"
+fetch PeppySpectrum "$PEPPYSPECTRUM_REPO"
 
-step "4/10 Python environment (a few minutes the first time)"
+step "4/11 Python environment (a few minutes the first time)"
 echo "    (Orange 'Retrying' warnings mean a download was interrupted and pip is trying again - let it carry on.)"
 [ -x venv/bin/python ] || python3 -m venv --system-site-packages venv
 # The environment must see Debian's pygame (see step 2), so allow system packages and
@@ -80,12 +88,17 @@ if compgen -G "venv/lib/python3*/site-packages/pygame" >/dev/null; then
     venv/bin/pip uninstall -y pygame
 fi
 venv/bin/pip install --upgrade pip
-venv/bin/pip install numpy pyalsaaudio roonapi requests
+venv/bin/pip install numpy pyalsaaudio roonapi requests pillow
 venv/bin/python -c "import pygame, os; print('    pygame', pygame.version.ver, 'with SDL', '.'.join(map(str, pygame.get_sdl_version())), 'from', os.path.dirname(pygame.__file__))" 2>/dev/null | grep -v 'Hello from' || die "pygame could not be loaded"
 
-step "5/10 Settings"
+step "5/11 Settings"
 if [ -f settings.conf ]; then
     echo "    Keeping your settings.conf"
+    # Version 2's name for the extension in Roon becomes NeedleLight, unless you chose your own.
+    if grep -q '^extension_name *= *Frame Display Bridge *$' settings.conf; then
+        sed -i 's/^extension_name *= *Frame Display Bridge *$/extension_name = NeedleLight/' settings.conf
+        echo "    The extension's name in Roon is now NeedleLight"
+    fi
 else
     cp settings.conf.example settings.conf
     echo "    Created settings.conf"
@@ -104,22 +117,99 @@ if ! grep -q '^device *= *[^ ]' settings.conf; then
     fi
 fi
 [ -f meter_folders.txt ] || cp default_meter_folders.txt meter_folders.txt
-[ -f meter_hidden.txt ] || cp default_meter_hidden.txt meter_hidden.txt
-touch meter_strip.txt
+touch meter_strip.txt vis_strip.txt
 
-step "6/10 Configuring PeppyMeter"
+step "6/11 Configuring PeppyMeter"
 venv/bin/python configure_peppymeter.py
 
-step "7/10 Installing the meter command and services"
-sed "s|@RPF_DIR@|$RPF_DIR|g" meter | sudo tee /usr/local/bin/meter >/dev/null
-sudo chmod 755 /usr/local/bin/meter
+step "7/11 Visualiser skins"
+venv/bin/python vis_make_skins.py | grep -v 'pygame\|Hello from'
+# Gelo5's meter + spectrum designs and the digital-clock font they were drawn for. Not part
+# of this project: downloaded from their own homes, like the meter skins. If a download
+# fails the rest still works; run this installer again later to try again.
+venv/bin/python - "$HYBRID_PACKS" "$DSEG_ZIP" <<'PYEOF' || warn "Could not fetch everything; the rest still works. Run install.sh again later to retry."
+import io, os, sys, urllib.request, zipfile
+packs, dseg = sys.argv[1].split(), sys.argv[2]
+ok = True
+def fetch(url):
+    with urllib.request.urlopen(url, timeout=60) as r:
+        return r.read()
+os.makedirs("vis_hybrid", exist_ok=True)
+for url in packs:
+    name = os.path.basename(url)[:-4]
+    if os.path.isdir(os.path.join("vis_hybrid", name, "templates")):
+        print(f"    meter + spectrum designs ({name}) already present")
+        continue
+    try:
+        print(f"    downloading the meter + spectrum designs ({name}, about 30 MB) ...", flush=True)
+        z = zipfile.ZipFile(io.BytesIO(fetch(url)))
+        bad = [n for n in z.namelist() if n.startswith("/") or ".." in n.split("/")]
+        if bad:
+            raise ValueError("unexpected file names in the zip")
+        z.extractall("vis_hybrid")
+        print(f"    {name} installed")
+    except Exception as e:
+        ok = False
+        print(f"    {name}: {e}")
+font = os.path.join("vis_fonts", "DSEG7Classic-Italic.ttf")
+if os.path.isfile(font):
+    print("    clock font already present")
+else:
+    try:
+        z = zipfile.ZipFile(io.BytesIO(fetch(dseg)))
+        member = [n for n in z.namelist() if n.endswith("/DSEG7Classic-Italic.ttf")][0]
+        os.makedirs("vis_fonts", exist_ok=True)
+        with open(font, "wb") as f:
+            f.write(z.read(member))
+        print("    clock font installed")
+    except Exception as e:
+        ok = False
+        print(f"    clock font: {e} (a plain font will be used for the time)")
+sys.exit(0 if ok else 1)
+PYEOF
+
+step "8/11 Installing the ndl command and the services"
+# Version 2 had two commands, 'meter' and 'vis'. Remove them, but only if they are ours:
+# other programs use those names too.
+for old in /usr/local/bin/meter /usr/local/bin/vis; do
+    if ours "$old" "Roon PeppyMeter Frame"; then
+        sudo rm -f "$old"
+        echo "    Removed version 2's $(basename "$old") command (now: ndl)"
+    fi
+done
+sudo rm -f /etc/sudoers.d/roon-peppymeter-frame-vis /etc/systemd/system/rpf-audio.service.d/vis.conf
+sudo rmdir /etc/systemd/system/rpf-audio.service.d 2>/dev/null || true
+
+sudo tee "$NDL" >/dev/null <<EOF
+#!/bin/sh
+# NeedleLight - the ndl command (installed by install.sh; the program is ndl.py)
+exec /usr/bin/python3 "$RPF_DIR/ndl.py" "\$@"
+EOF
+sudo chmod 755 "$NDL"
+other=$(type -ap ndl | grep -vx "$NDL" | head -n 1 || true)
+[ -z "$other" ] || warn "Another program called ndl is at $other; NeedleLight's ($NDL) comes first."
+
+sudo tee /etc/bash_completion.d/ndl >/dev/null <<'EOF'
+# NeedleLight: Tab completion for the ndl command
+_ndl() {
+    local cur=${COMP_WORDS[COMP_CWORD]}
+    if [ "$COMP_CWORD" -eq 1 ]; then
+        COMPREPLY=($(compgen -W "all hide unhide keep reset next prev random slideshow strip shift --help --version" -- "$cur"))
+    elif [ "${COMP_WORDS[1]}" = slideshow ]; then
+        COMPREPLY=($(compgen -W "off --shuffle --save --delete $(ndl _loops 2>/dev/null)" -- "$cur"))
+    elif [ "${COMP_WORDS[1]}" = strip ] && [ "$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=($(compgen -W "clear dim black off" -- "$cur"))
+    fi
+}
+complete -F _ndl ndl
+EOF
 
 make_fifo="/bin/sh -c '[ -p $PIPE ] || { rm -f $PIPE; mkfifo -m 666 $PIPE; }'"
 unit() { sudo tee "/etc/systemd/system/$1.service" >/dev/null; }
 
 unit rpf-audio <<EOF
 [Unit]
-Description=Roon PeppyMeter Frame - audio capture
+Description=NeedleLight - audio capture (meter levels and spectrum data)
 After=sound.target
 
 [Service]
@@ -128,7 +218,7 @@ User=$RPF_USER
 WorkingDirectory=$RPF_DIR
 Environment=PYTHONUNBUFFERED=1
 ExecStartPre=$make_fifo
-ExecStart=$RPF_DIR/venv/bin/python $RPF_DIR/audio_bridge.py
+ExecStart=$RPF_DIR/venv/bin/python $RPF_DIR/vis_audio_hub.py
 Restart=always
 RestartSec=5
 
@@ -138,7 +228,7 @@ EOF
 
 unit rpf-roon <<EOF
 [Unit]
-Description=Roon PeppyMeter Frame - Roon bridge (extension)
+Description=NeedleLight - Roon bridge (extension)
 Wants=network-online.target
 After=network-online.target
 
@@ -159,7 +249,7 @@ EOF
 
 unit rpf-display <<EOF
 [Unit]
-Description=Roon PeppyMeter Frame - display
+Description=NeedleLight - meters display
 Wants=rpf-audio.service
 After=rpf-audio.service rpf-roon.service
 
@@ -177,34 +267,73 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 
-unit rpf-slideshow <<EOF
+unit rpf-vis <<EOF
 [Unit]
-Description=Roon PeppyMeter Frame - skin slideshow (meter slideshow)
-After=rpf-display.service
+Description=NeedleLight - visualiser display
+Wants=rpf-audio.service
+After=rpf-audio.service rpf-roon.service rpf-display.service
+# Only one program can drive the screen: starting this stops the meters, and starting the
+# meters stops this.
+Conflicts=rpf-display.service
 
 [Service]
 Type=simple
 User=$RPF_USER
-ExecStart=/usr/local/bin/meter _loop
+WorkingDirectory=$RPF_DIR
+Environment=SDL_VIDEODRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2 PYTHONUNBUFFERED=1
+ExecStart=$RPF_DIR/venv/bin/python $RPF_DIR/vis_spectrum_display.py
+Restart=always
+RestartSec=5
+EOF
+# No [Install] section on purpose: the meters start at boot, then rpf-restore brings back a
+# visualiser if that was the last thing chosen.
+
+unit rpf-restore <<EOF
+[Unit]
+Description=NeedleLight - after a restart, show what was last chosen
+After=rpf-display.service rpf-roon.service
+
+[Service]
+Type=oneshot
+User=$RPF_USER
+ExecStart=$NDL _restore
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+unit rpf-slideshow <<EOF
+[Unit]
+Description=NeedleLight - slideshow (ndl slideshow)
+After=rpf-display.service rpf-roon.service
+
+[Service]
+Type=simple
+User=$RPF_USER
+Environment=PYTHONUNBUFFERED=1
+ExecStart=$NDL _loop
 Restart=on-failure
+RestartSec=10
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
 SUDOERS_TMP=$(mktemp)
-echo "$RPF_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart rpf-display, /usr/bin/systemctl enable --now rpf-slideshow, /usr/bin/systemctl disable --now rpf-slideshow, /usr/bin/systemctl restart rpf-slideshow" > "$SUDOERS_TMP"
+c=/usr/bin/systemctl
+echo "$RPF_USER ALL=(root) NOPASSWD: $c restart rpf-display, $c restart rpf-vis, $c enable --now rpf-slideshow, $c disable --now rpf-slideshow, $c restart rpf-slideshow" > "$SUDOERS_TMP"
 if sudo visudo -cf "$SUDOERS_TMP" >/dev/null; then
     sudo install -m 440 -o root -g root "$SUDOERS_TMP" /etc/sudoers.d/roon-peppymeter-frame
-    echo "    'meter' can restart the display without a password"
+    echo "    'ndl' can switch the display without a password"
 else
-    warn "sudoers rule failed its check and was not installed; 'meter' will ask for your password"
+    warn "sudoers rule failed its check and was not installed; 'ndl' will ask for your password"
 fi
 rm -f "$SUDOERS_TMP"
 sudo systemctl daemon-reload
-sudo systemctl enable rpf-audio rpf-roon rpf-display >/dev/null
+sudo systemctl enable rpf-audio rpf-roon rpf-display rpf-restore >/dev/null 2>&1
+/usr/bin/python3 ndl.py _setup
 
-step "8/10 HDMI output mode"
+step "9/11 HDMI output mode"
 CMDLINE=/boot/firmware/cmdline.txt
 W=$(sed -n 's/^width *= *//p' settings.conf | tr -d ' '); W=${W:-1920}
 H=$(sed -n 's/^height *= *//p' settings.conf | tr -d ' '); H=${H:-1080}
@@ -222,19 +351,28 @@ else
     fi
 fi
 
-step "9/10 Starting"
+step "10/11 Starting"
 ZONES_FILE=/run/roon-peppymeter-frame/zones.txt
 rm -f "$ZONES_FILE"
 sudo systemctl restart rpf-roon rpf-audio
 sleep 3
 sudo systemctl restart rpf-display
-sleep 5
-for s in rpf-audio rpf-roon rpf-display; do
-    printf '    %-12s %s\n' "$s" "$(systemctl is-active $s)"
+sleep 2
+if systemctl is-enabled --quiet rpf-slideshow 2>/dev/null; then
+    sudo systemctl restart rpf-slideshow
+else
+    "$NDL" _restore
+fi
+sleep 3
+for s in rpf-audio rpf-roon rpf-display rpf-vis rpf-slideshow; do
+    state=$(systemctl is-active $s || true)
+    case "$s:$state" in rpf-vis:inactive|rpf-slideshow:inactive) continue ;; esac
+    printf '    %-14s %s\n' "$s" "$state"
 done
 
-step "10/10 Connecting to Roon"
+step "11/11 Connecting to Roon"
 EXT_NAME=$(sed -n 's/^extension_name *= *//p' settings.conf | tr -d '\r')
+EXT_NAME=${EXT_NAME:-NeedleLight}
 ZONE=$(sed -n 's/^zone *= *//p' settings.conf | tr -d '\r')
 if [ -n "$ZONE" ]; then
     echo "    Following zone: $ZONE (from settings.conf)"
@@ -250,7 +388,7 @@ else
     done
     if [ -s "$ZONES_FILE" ]; then
         mapfile -t zones < "$ZONES_FILE"
-        echo "    Connected. Which zone should the meters follow?"
+        echo "    Connected. Which zone should NeedleLight follow?"
         for i in "${!zones[@]}"; do printf '      %d) %s\n' $((i + 1)) "${zones[$i]}"; done
         n=""
         while true; do
@@ -280,6 +418,7 @@ if [ -z "$ZONE" ]; then
     echo "     Put one in settings.conf under [roon] (zone = ...), then:"
     echo "        sudo systemctl restart rpf-roon"
 fi
-echo "Play some music. 'meter' lists the skins; 'meter --help' shows what it can do."
+echo "Play some music. 'ndl' lists what NeedleLight can show; 'ndl -h' shows what it can do."
+echo "(Tab completion for ndl starts in your next login.)"
 if [ "${REBOOT_NEEDED:-0}" = 1 ]; then echo "Reboot when convenient (sudo reboot) to apply the HDMI mode."; fi
 echo

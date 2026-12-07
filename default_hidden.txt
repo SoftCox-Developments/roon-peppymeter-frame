@@ -18,3 +18,10 @@
 1920x480-Gelo5-BASIC_521/17G5_Luxman_only
 1920x480-Gelo5-BASIC_521/18G5_Hitachi7500_only
 1920x480-Gelo5-BASIC_521/06G5_Namson Only
+1920x1080-rpf-spectrum/Aurora 48
+1920x1080-rpf-spectrum/Ember 32
+1920x1080-rpf-spectrum/Ice 64
+1920x1080-rpf-spectrum/Sunset 20
+1920x1080-rpf-spectrum/Mono 96
+1920x1080-rpf-spectrum/Classic LED 24
+1920x1080-rpf-spectrum/Mirror 40

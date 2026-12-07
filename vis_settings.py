@@ -1,4 +1,4 @@
-# Roon PeppyMeter Frame - VISUALISER EXTENSION - shared settings and paths
+# NeedleLight - shared settings and paths
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -17,13 +17,12 @@ import os
 import rpf_settings
 
 BASE_DIR = rpf_settings.BASE_DIR
-SPECTRUM_DIR = os.path.join(BASE_DIR, "PeppySpectrum")   # upstream PeppySpectrum, cloned by vis_install.sh
+SPECTRUM_DIR = os.path.join(BASE_DIR, "PeppySpectrum")   # upstream PeppySpectrum, cloned by install.sh
 SKINS_DIR = os.path.join(BASE_DIR, "vis_skins")           # spectrum skins (made by vis_make_skins.py)
 RUN_DIR = os.path.join(BASE_DIR, "vis_run")               # generated PeppySpectrum config.txt lives here
 CURRENT_FILE = os.path.join(BASE_DIR, "vis_current.txt")  # the chosen visualiser: FOLDER/NAME
-STRIP_FILE = os.path.join(BASE_DIR, "vis_strip.txt")      # per-skin strip mode (vis strip)
-HIDDEN_FILE = os.path.join(BASE_DIR, "vis_hidden.txt")    # hidden skins (vis hide / unhide)
-HYBRID_DIR = os.path.join(BASE_DIR, "vis_hybrid")         # meter + spectrum skin packs (downloaded by vis_install.sh)
+STRIP_FILE = os.path.join(BASE_DIR, "vis_strip.txt")      # per-skin strip mode (ndl strip)
+HYBRID_DIR = os.path.join(BASE_DIR, "vis_hybrid")         # meter + spectrum skin packs (downloaded by install.sh)
 FONT_DIR = os.path.join(BASE_DIR, "vis_fonts")            # the digital-clock font for those skins
 
 # One FIFO per bar count: the display creates /tmp/rpf_spectrum_<bars> and reads it;

@@ -1,0 +1,24 @@
+# Made on the Pi by install.sh or by using NeedleLight - not part of the project
+settings.conf
+roon_token.json
+venv/
+PeppyMeter/
+PeppySpectrum/
+skins/
+vis_skins/
+vis_hybrid/
+vis_fonts/
+vis_run/
+meter_folders.txt
+meter_strip.txt
+meter_hidden.txt
+meter_slideshow.conf
+vis_current.txt
+vis_strip.txt
+vis_hidden.txt
+ndl_hidden.txt*
+ndl_current.txt
+ndl_slideshow.conf
+ndl_loops/
+__pycache__/
+*.tmp

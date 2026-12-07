@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Roon PeppyMeter Frame - display (PeppyMeter plus a now-playing overlay)
+# NeedleLight - display (PeppyMeter plus a now-playing overlay)
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -16,7 +16,7 @@
   - Draws title, artist, album, progress and art in a strip below the meters.
     The strip fills the space under shorter skins (e.g. 1920x720) and scales up;
     under full-screen skins it sits along the bottom. Its background can be set
-    per skin to clear, dim or black (see 'meter strip').
+    per skin to clear, dim or black (see 'ndl strip').
   - Swaps the meters for large album art while Roon is paused.
 Reads now_playing.json written by roon_bridge.py.
 """

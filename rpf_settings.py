@@ -1,4 +1,4 @@
-# Roon PeppyMeter Frame - shared settings and paths
+# NeedleLight - shared settings and paths
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -6,7 +6,7 @@
 # This program is free software: you can redistribute it and/or modify it under the terms of
 # the GNU General Public License as published by the Free Software Foundation, either
 # version 3 of the License, or (at your option) any later version. See LICENSE.
-"""Paths and settings.conf access shared by all parts of Roon PeppyMeter Frame."""
+"""Paths and settings.conf access shared by all parts of NeedleLight."""
 import configparser
 import os
 
@@ -15,7 +15,7 @@ SETTINGS_FILE = os.path.join(BASE_DIR, "settings.conf")
 PEPPY_DIR = os.path.join(BASE_DIR, "PeppyMeter")       # upstream PeppyMeter, cloned by install.sh
 SKINS_DIR = os.path.join(BASE_DIR, "skins")             # balbuze/Meter-peppymeter, cloned by install.sh
 TOKEN_FILE = os.path.join(BASE_DIR, "roon_token.json")  # Roon pairing token - keep private
-STRIP_FILE = os.path.join(BASE_DIR, "meter_strip.txt")  # per-skin strip background (meter strip)
+STRIP_FILE = os.path.join(BASE_DIR, "meter_strip.txt")  # per-skin strip background (ndl strip)
 
 PIPE = "/tmp/rpf_peppy_pipe"                            # audio peaks -> PeppyMeter (a FIFO, no disk writes)
 # RAM only, so the SD card isn't worn. Created by systemd (RuntimeDirectory= in rpf-roon.service).
@@ -30,7 +30,7 @@ DEFAULTS = {
         "zone": "",
         "core_ip": "",
         "core_port": "9330",
-        "extension_name": "Frame Display Bridge",
+        "extension_name": "NeedleLight",
     },
     "audio": {
         "device": "",

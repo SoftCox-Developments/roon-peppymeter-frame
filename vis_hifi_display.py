@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Roon PeppyMeter Frame - VISUALISER EXTENSION - hi-fi displays
+# NeedleLight - hi-fi displays
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -23,7 +23,7 @@
   hifi/NRS            Note wheel, Ridgeline and Spectrum together, laid out as GOS
 
 They read the audio hub's raw feed (/tmp/rpf_pcm) and share the now-playing strip and the
-paused screen with the other displays. With 'vis strip off' they fill the whole screen.
+paused screen with the other displays. With 'ndl strip off' they fill the whole screen.
 
 Started by vis_spectrum_display.py when the chosen visualiser is hifi/<name>.
   --snapshot FILE SECONDS   save the screen to FILE after SECONDS and exit (testing)

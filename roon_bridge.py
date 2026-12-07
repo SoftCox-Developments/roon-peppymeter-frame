@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Roon PeppyMeter Frame - Roon bridge (a Roon extension)
+# NeedleLight - Roon bridge (a Roon extension)
 #
 # Copyright (C) 2026 Andrew Cox (SoftCox Developments)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -41,13 +41,19 @@ TOKEN_FILE = rpf_settings.TOKEN_FILE
 ART_SIZE = 1080
 STARTUP_TIMEOUT = 30
 
+try:
+    with open(os.path.join(rpf_settings.BASE_DIR, "VERSION"), encoding="utf-8") as _f:
+        VERSION = _f.read().strip()
+except OSError:
+    VERSION = "3"
+
 APPINFO = {
     "extension_id": "com.softcox.roonpeppymeterframe",
-    "display_name": S.get("roon", "extension_name") or "Frame Display Bridge",
-    "display_version": "2.2.0",
+    "display_name": S.get("roon", "extension_name") or "NeedleLight",
+    "display_version": VERSION,
     "publisher": "SoftCox Developments",
     "email": "",
-    "website": "https://github.com/SoftCox-Developments/roon-peppymeter-frame",
+    "website": "https://github.com/SoftCox-Developments/needlelight",
 }
 
 HOW_TO_SET_ZONE = (f"To choose a zone from a list, run 'bash install.sh' again in {rpf_settings.BASE_DIR} "
