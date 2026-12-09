@@ -4,13 +4,17 @@ Classic VU meters, spectrum analysers and hi-fi scopes and analysers, on a TV or
 
 It runs on a Raspberry Pi 4 behind the screen. The needles and bars move with the **actual analogue output of your DAC**, so they show exactly what you hear, whatever the source and whatever DSP, upsampling or HQPlayer processing sits in between. The track details come from Roon through a small Roon extension.
 
-<img src="images/meters-free.jpg" width="640" alt="VU meters with the now-playing strip underneath" />
+<img src="images/meters-berlant.jpg" width="640" alt="Berlant VU meters with the now-playing strip underneath" />
+
+<img src="images/hybrid-free.jpg" width="640" alt="One of Gelo5's meter + spectrum designs, with its own boxes for the cover art, time, format and track" />
 
 <img src="images/spectrum-aurora.jpg" width="640" alt="Spectrum analyser with the now-playing strip underneath" />
 
-<img src="images/hifi-gos.jpg" width="640" alt="GOS: goniometer, oscilloscope and spectrum, with the now-playing strip and a format badge" />
+<img src="images/hifi-gos.jpg" width="640" alt="GOS: goniometer, oscilloscope and spectrum" />
 
-<sub>The format badge in this photo is the HQPlayer logo, a trademark of Signalyst, shown on the owner's own screen to indicate what is being sent to the DAC. It is not part of this project: the badge is a picture each user supplies.</sub>
+<img src="images/hifi-nrs.jpg" width="640" alt="NRS: the note wheel naming the chord and key, a ridgeline and a spectrum" />
+
+<sub>The format badge in these photos is the HQPlayer logo, a trademark of Signalyst, shown on the owner's own screen to indicate what is being sent to the DAC. It is not part of this project: the badge is a picture each user supplies.</sub>
 
 <img src="images/meters-luxman-radio.jpg" width="640" alt="Power meters while playing internet radio" />
 
@@ -279,7 +283,7 @@ format_image = my_badge.png
 format_text = DSD 1024
 ```
 
-`format_image` is a PNG or JPEG, either a full path or a file name in the install folder. A square picture of 256 pixels or so with a transparent background works well. The picture is your own choice and stays on your Pi; nothing is downloaded or included. If you use a product's logo (the photo above shows the HQPlayer logo, a trademark of Signalyst), it remains its owner's trademark. Choose the item again (`ndl N`) to see a change.
+`format_image` is a PNG or JPEG, either a full path or a file name in the install folder. A square picture of 256 pixels or so with a transparent background works well. The picture is your own choice and stays on your Pi; nothing is downloaded or included. If you use a product's logo (the photos above show the HQPlayer logo, a trademark of Signalyst), it remains its owner's trademark. Choose the item again (`ndl N`) to see a change.
 
 ## Settings
 

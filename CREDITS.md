@@ -41,7 +41,7 @@ Roon is a trademark of Roon Labs LLC. This project is not affiliated with or end
 
 ## HQPlayer
 
-The README photo of GOS shows the HQPlayer logo as its format badge, indicating the signal HQPlayer is sending to the DAC. HQPlayer and the HQPlayer logo are trademarks of Signalyst. This project is not affiliated with or endorsed by Signalyst. The logo is not included in this project; the format badge is a picture each user supplies.
+Several README photos show the HQPlayer logo as their format badge, indicating the signal HQPlayer is sending to the DAC. HQPlayer and the HQPlayer logo are trademarks of Signalyst. This project is not affiliated with or endorsed by Signalyst. The logo is not included in this project; the format badge is a picture each user supplies.
 
 ## Other open-source software
 
